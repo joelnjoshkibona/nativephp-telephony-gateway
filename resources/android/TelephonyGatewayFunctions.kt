@@ -10,6 +10,7 @@ import android.os.Looper
 import android.telephony.SmsManager
 import android.telephony.TelephonyManager
 import android.util.Log
+import androidx.fragment.app.FragmentActivity
 import com.nativephp.mobile.bridge.BridgeFunction
 import com.nativephp.mobile.bridge.BridgeResponse
 import org.json.JSONArray
@@ -358,6 +359,33 @@ object TelephonyGatewayFunctions {
         }
         EphemeralArtisan.post(context, "telephony:ussd-result", payload) { result ->
             Log.i(TAG, "telephony:ussd-result requestId=$requestId reported=${result.ok}")
+        }
+    }
+
+    /** 2.1.0: Android's document picker, for an app whose web view cannot open one (see FilePick). */
+    class PickFile(private val activity: FragmentActivity) : BridgeFunction {
+        override fun execute(parameters: Map<String, Any>): Map<String, Any> {
+            val token = (parameters["token"] as? String)?.takeIf { it.isNotBlank() }
+                ?: return BridgeResponse.error("NO_TOKEN", "token is required")
+            FilePick.record(activity.applicationContext, token, "pending")
+            activity.runOnUiThread {
+                try {
+                    val fm = activity.supportFragmentManager
+                    fm.findFragmentByTag(FilePickFragment.TAG)?.let { fm.beginTransaction().remove(it).commitNowAllowingStateLoss() }
+                    fm.beginTransaction().add(FilePickFragment(), FilePickFragment.TAG).commitNowAllowingStateLoss()
+                } catch (e: Exception) {
+                    Log.e("TelephonyGatewayPick", "could not open the picker", e)
+                    FilePick.record(activity.applicationContext, token, "failed")
+                }
+            }
+            return BridgeResponse.success(mapOf("opened" to true))
+        }
+    }
+
+    class PickedFile(private val context: Context) : BridgeFunction {
+        override fun execute(parameters: Map<String, Any>): Map<String, Any> {
+            val token = parameters["token"] as? String ?: return BridgeResponse.error("NO_TOKEN", "token is required")
+            return BridgeResponse.success(FilePick.read(context, token))
         }
     }
 }

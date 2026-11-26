@@ -14,6 +14,8 @@ use Illuminate\Support\Facades\Facade;
  * @method static object|null getWatchedSims()
  * @method static object|null checkBatteryOptimizationExemption()
  * @method static object|null requestBatteryOptimizationExemption()
+ * @method static object|null pickFile(string $token)
+ * @method static object|null pickedFile(string $token)
  *
  * @see \Blutrixx\NativephpTelephonyGateway\TelephonyGateway
  */

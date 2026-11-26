@@ -76,6 +76,18 @@ class TelephonyGateway
         return $this->call('TelephonyGateway.RequestBatteryOptimizationExemption', []);
     }
 
+    /** 2.1.0 -- opens Android's document picker; the choice is recorded under $token (see pickedFile()). */
+    public function pickFile(string $token): ?object
+    {
+        return $this->call('TelephonyGateway.PickFile', ['token' => $token]);
+    }
+
+    /** 2.1.0 -- {state: pending|chosen|cancelled|too_big|failed|unknown, name?, size?, path?} for $token. */
+    public function pickedFile(string $token): ?object
+    {
+        return $this->call('TelephonyGateway.PickedFile', ['token' => $token]);
+    }
+
     /**
      * nativephp_call() returns the bridge function's own map serialized flat
      * (e.g. `{"sims": [...]}`, `{"launched": true}`) -- there is no `data`

@@ -67,6 +67,16 @@
             "name": "TelephonyGateway.GetWatchedSims",
             "android": "com.blutrixx.plugins.nativephp_telephony_gateway.TelephonyGatewayFunctions.GetWatchedSims",
             "description": "Return the watched SIM set {subscription_ids: int[]}"
+        },
+        {
+            "name": "TelephonyGateway.PickFile",
+            "android": "com.blutrixx.plugins.nativephp_telephony_gateway.TelephonyGatewayFunctions.PickFile",
+            "description": "Open Android's document picker for a token; the chosen file is copied into the app's cache (2.1.0)"
+        },
+        {
+            "name": "TelephonyGateway.PickedFile",
+            "android": "com.blutrixx.plugins.nativephp_telephony_gateway.TelephonyGatewayFunctions.PickedFile",
+            "description": "How a pick went: pending, chosen (name, size, path), cancelled, too_big or failed"
         }
     ],
     "android": {
