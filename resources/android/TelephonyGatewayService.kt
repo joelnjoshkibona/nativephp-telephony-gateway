@@ -46,6 +46,8 @@ class TelephonyGatewayService : Service() {
         /** Epoch ms from which missed calls are reported; set the first time the scan runs (see checkForNewMissedCalls). */
         private const val PREF_CALLS_SINCE = "missed_calls_since"
         private const val FALLBACK_POLL_SECONDS = 20L
+        /** A paced job is never held longer than this (the server's window is 30 s). */
+        private const val MAX_SEND_AFTER_MS = 120_000L
 
         /**
          * Sent by nativephp-fcm's NativePHPFirebaseMessagingService when a
@@ -250,17 +252,27 @@ class TelephonyGatewayService : Service() {
                     val parsed = JSONObject(result)
                     nextPollSeconds = parsed.optLong("next_poll_seconds", FALLBACK_POLL_SECONDS)
                     val jobs = parsed.optJSONArray("jobs") ?: JSONArray()
+                    var lastSendMillis = 0L
                     for (i in 0 until jobs.length()) {
                         // One job's failure must not abort the rest of the batch --
                         // and is reported, so it doesn't sit "claimed" until its lease expires.
                         val job = jobs.optJSONObject(i) ?: continue
-                        try {
-                            dispatchClaimedJob(job, slotToSubscription)
-                        } catch (e: Throwable) {
-                            Log.e(TAG, "dispatchClaimedJob FAILED for job index $i", e)
-                            reportJobFailure(job, e.message ?: e.javaClass.simpleName)
+                        // The server paces each SIM (its policy's gap and jitter): a job may be due
+                        // later than now. Scheduled on this same thread, never slept on.
+                        val delay = job.optLong("send_after_ms", 0L).coerceIn(0L, MAX_SEND_AFTER_MS)
+                        lastSendMillis = maxOf(lastSendMillis, delay)
+                        val send = {
+                            try {
+                                dispatchClaimedJob(job, slotToSubscription)
+                            } catch (e: Throwable) {
+                                Log.e(TAG, "dispatchClaimedJob FAILED for job index $i", e)
+                                reportJobFailure(job, e.message ?: e.javaClass.simpleName)
+                            }
                         }
+                        if (delay > 0) EphemeralDispatch.postDelayed(delay, send) else send()
                     }
+                    // Never claim again before this batch's last send is made.
+                    nextPollSeconds = maxOf(nextPollSeconds, (lastSendMillis + 999) / 1000 + 1)
                 }
             } catch (e: Throwable) {
                 Log.e(TAG, "runPollTick FAILED", e)

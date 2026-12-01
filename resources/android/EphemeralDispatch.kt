@@ -22,4 +22,9 @@ object EphemeralDispatch {
     fun post(block: () -> Unit) {
         handler.post(block)
     }
+
+    /** Run [block] on the same thread after [delayMillis] (never a sleep: the thread also runs every upload). */
+    fun postDelayed(delayMillis: Long, block: () -> Unit) {
+        handler.postDelayed(block, delayMillis)
+    }
 }
